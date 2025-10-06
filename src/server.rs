@@ -2,7 +2,7 @@
 
 use std::{collections::HashMap, sync::{Arc, Mutex}};
 use tonic::{Request, Response, Status};
-use kvstore::key_value_server::{KeyValue};
+use kvstore::key_value_server::{KeyValue, KeyValueServer};
 use kvstore::{SetRequest, SetResponse, GetRequest, GetResponse, DeleteRequest, DeleteResponse};
 
 pub mod kvstore {
@@ -43,4 +43,18 @@ impl KeyValue for KvStore {
 
         Ok(Response::new(DeleteResponse { success:true, message: "Key deleted successfully".into() }))
     }
+}
+
+pub async fn start_server() -> Result<(), Box<dyn std::error::Error>> {
+    let addr = "[::1]:50051".parse()?;
+    let kv_store = KvStore::default();
+
+    println!("gRPC Server running on {}", addr);
+
+    tonic::transport::Server::builder()
+        .add_service(KeyValueServer::new(kv_store))
+        .serve(addr)
+        .await?;
+
+    Ok(())
 }
